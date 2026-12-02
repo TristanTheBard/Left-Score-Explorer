@@ -22,6 +22,7 @@ h1{padding-right:110px}
 button{font:inherit;font-size:.88rem;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 12px;cursor:pointer}
 button[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 button:disabled{opacity:.4;cursor:not-allowed}
+select{font:inherit;font-size:.88rem;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 10px}select:disabled{opacity:.4}
 button:focus-visible,summary:focus-visible{outline:2px solid #2f6fd0;outline-offset:2px}
 .stats{margin:14px 0 8px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:.9rem;max-width:80ch}
 .stats p{margin:0 0 6px}.stats p:last-child{margin:0}
@@ -59,10 +60,11 @@ details.axd{max-width:none;font-size:inherit;margin:10px 0 6px}details.axd>summa
 </details>
 <div class="row"><span class="l">Show</span><span class="grp"><button id="ref" aria-pressed="false">Reference lines</button><button id="fit" aria-pressed="false">Fitted curve</button><button id="out" aria-pressed="false">Circle outliers</button></span></div>
 <div class="stats" id="stats" aria-live="polite"></div>
+<p><button id="exp" type="button">Download figure (PNG)</button></p>
 <details><summary>Sources and notes</summary><ul>
 <li><b>Scores:</b> Congressional Democrat Left Tracker (credit to Aaron Fernando). Left = 75% Voting + 25% Sponsor. 119th only is rebuilt.</li>
 <li><b>Caucuses, endorsements:</b> the tracker; Wikipedia (117th Justice Democrats).</li>
-<li><b>Presidential vote:</b> The Downballot, Dave’s Redistricting, the tracker. <b>House vs. president:</b> Wikipedia.</li>
+<li><b>Presidential vote:</b> The Downballot, Dave’s Redistricting, Colin’s Redistricter, ElectionCord, the tracker. <b>House vs. president:</b> Wikipedia. <b>Swing:</b> change in vote share.</li>
 <li><b>Demographics:</b> Census ACS 1-year (2021, 2023, 2025 for the 117th–119th). Five NC Democrats in the 117th use pre-2019 lines.</li>
 <li><b>Blue Dogs:</b> members who left in 2023 still count.</li>
 </ul></details>
@@ -84,6 +86,7 @@ const AX={
  b:{i:4,deg:2,btn:'Biden ’20 share',name:'Biden ’20 vote share',x:'Biden ’20 share on 2024 district lines (%)',hov:'Biden ’20',f:v=>v.toFixed(1)+'%',pre:'',suf:'%',rng:[42,93],ref:50,refT:'50% Biden',grp:'gp'},
  c:{i:5,deg:2,btn:'Clinton ’16 share',name:'Clinton ’16 vote share',x:'Clinton ’16 share on 2024 district lines (%)',hov:'Clinton ’16',f:v=>v.toFixed(1)+'%',pre:'',suf:'%',rng:[38,95],ref:50,refT:'50% Clinton',grp:'gp'},
  m:{i:24,deg:2,btn:'Average presidential share',name:'average presidential vote share',x:'Average of Harris, Biden and Clinton shares (%)',hov:'Avg. presidential share',f:v=>v.toFixed(1)+'%',pre:'',suf:'%',rng:[40,92],ref:50,refT:'50% average',grp:'gp',fx:1},
+ sw:{i:32,deg:1,btn:'Swing between elections',name:'presidential swing',x:'',hov:'Swing',f:v=>(v>=0?'+':'−')+Math.abs(v).toFixed(1)+' pts',pre:'',suf:'',rng:[-14,12],unit:'extra point of swing toward Democrats',amt:1,grp:'gp',fx:1},
  e:{i:6,deg:1,btn:'Bachelor’s+ share',name:'bachelor’s-degree share',x:'Adults 25+ with bachelor’s degree+, 2025 (%)',hov:'Bachelor’s+ (25+)',f:v=>v.toFixed(1)+'%',pre:'',suf:'%',rng:[10,85],unit:'extra point of bachelor’s-degree share',amt:1,grp:'gd'},
  i:{i:7,deg:1,btn:'Median income',name:'median household income',x:'Median household income, 2025 ($ thousands)',hov:'Median household income',f:v=>'$'+v.toFixed(0)+'k',pre:'$',suf:'k',rng:[40,182],unit:'extra $10,000 of median household income',amt:10,grp:'gd'},
  a:{i:8,deg:1,btn:'Median age',name:'median age',x:'Median age of residents, 2025 (years)',hov:'Median age',f:v=>v.toFixed(1)+' yrs',pre:'',suf:'',rng:[29,49],unit:'extra year of median age',amt:1,grp:'gd'},
@@ -95,32 +98,38 @@ const AX={
  l:{i:12,deg:1,btn:'Latino',name:'Latino share',x:'Hispanic or Latino share of residents, 2025 (%)',hov:'Latino (any race)',f:v=>v.toFixed(1)+'%',pre:'',suf:'%',rng:[0,95],unit:'extra point of Latino share',amt:1,grp:'gr'},
  k:{i:13,deg:1,btn:'Black',name:'non-Hispanic Black share',x:'Black, non-Hispanic share of residents, 2025 (%)',hov:'Black (non-Hispanic)',f:v=>v.toFixed(1)+'%',pre:'',suf:'%',rng:[0,65],unit:'extra point of non-Hispanic Black share',amt:1,grp:'gr'},
  s:{i:14,deg:1,btn:'Asian',name:'non-Hispanic Asian share',x:'Asian, non-Hispanic share of residents, 2025 (%)',hov:'Asian (non-Hispanic)',f:v=>v.toFixed(1)+'%',pre:'',suf:'%',rng:[0,60],unit:'extra point of non-Hispanic Asian share',amt:1,grp:'gr'},
- o:{i:15,deg:1,btn:'Other',name:'Native American and Pacific Islander share',x:'Native American, Alaska Native and Pacific Islander share (%)',hov:'Native American / Pacific Islander (non-Hispanic)',f:v=>v.toFixed(1)+'%',pre:'',suf:'%',rng:[0,20],unit:'extra point of Native American and Pacific Islander share',amt:1,grp:'gr'}
+ o:{i:15,deg:1,btn:'Other',name:'Native American and Pacific Islander share',x:'Native American, Alaska Native and Pacific Islander share (%)',hov:'Native American / Pacific Islander (non-Hispanic)',f:v=>v.toFixed(1)+'%',pre:'',suf:'%',rng:[0,20],unit:'extra point of Native American and Pacific Islander share',amt:1,grp:'gr'},
+ ar:{i:35,deg:1,btn:'Arab ancestry',name:'Arab ancestry share',x:'Arab ancestry share of residents, 2025 (%)',hov:'Arab ancestry',f:v=>v.toFixed(1)+'%',pre:'',suf:'%',rng:[0,12.5],unit:'extra point of Arab ancestry share',amt:1,grp:'gr'}
 };
+const ARAB={"117":{"MI-13":5.93,"MO-01":0.3,"NY-14":1.4,"MN-05":0.74,"MA-07":1.32,"WI-02":0.72,"WA-07":0.84,"CA-13":1.99,"NY-16":0.9,"IL-04":0.52,"CA-11":1.22,"NJ-12":1.64,"NY-09":1.08,"CA-34":0.43,"NY-13":1.28,"NY-07":0.95,"OR-03":0.8,"MA-02":1.14,"AZ-03":0.29,"CA-27":1.09,"IL-09":1.12,"IL-03":2.24,"MI-09":3.69,"CA-47":0.66,"CA-02":0.39,"CA-17":0.77,"CA-41":0.47,"VT-AL":0.23,"MD-08":1.01,"CA-44":0.19,"NY-17":0.51,"NY-10":2.0,"NY-06":1.53,"NY-12":1.2,"CA-37":0.56,"CA-43":0.71,"NY-15":null,"ME-01":0.43,"NJ-06":1.34,"TN-09":0.4,"CA-33":1.99,"OR-01":0.99,"MA-05":1.39,"WI-04":0.45,"CA-32":1.03,"CA-19":0.64,"CO-01":0.87,"GA-04":0.43,"OR-04":0.17,"TX-35":0.42,"KY-03":0.91,"TX-18":0.47,"PA-03":0.53,"CO-02":0.42,"CA-38":0.31,"NY-08":0.54,"NM-03":0.13,"MI-05":1.06,"FL-24":0.56,"RI-01":0.72,"NC-12":0.67,"HI-02":0.14,"CA-45":1.75,"CA-30":1.84,"MI-12":7.66,"AZ-07":0.47,"TX-30":0.29,"PA-05":0.67,"CT-03":0.51,"FL-21":1.07,"TX-29":0.12,"CA-49":0.85,"PA-08":0.8,"NJ-03":0.69,"CA-53":2.05,"CA-29":0.77,"TX-20":0.76,"NY-05":0.34,"CA-28":1.36,"VA-11":2.75,"OH-11":0.71,"IL-05":1.26,"MD-04":0.65,"WA-01":0.58,"VA-04":0.4,"MA-09":0.47,"MA-06":0.78,"TX-33":0.34,"CO-07":0.26,"IL-08":0.89,"IL-11":0.37,"CA-31":1.36,"AZ-02":0.61,"NY-03":0.56,"CA-35":0.54,"FL-23":0.89,"WA-10":0.69,"PA-07":0.95,"CT-04":0.51,"CA-24":0.82,"MN-03":0.43,"WA-02":0.91,"WA-06":0.27,"NY-18":0.67,"CA-26":0.46,"IL-06":0.72,"NJ-07":1.27,"MI-11":3.06,"AL-07":0.17,"CA-36":0.58,"CA-10":0.77,"FL-05":0.54,"NC-02":0.82,"CO-06":0.95,"AZ-09":0.96,"VA-10":1.52,"NH-02":0.68,"CA-07":0.52,"KS-03":0.52,"NC-06":0.28,"WI-03":0.21,"MD-06":0.61,"NY-04":0.28,"FL-10":0.99,"TX-32":1.57,"PA-06":0.43,"GA-06":0.79,"IL-17":0.11,"CA-52":1.09,"GA-07":0.98,"NH-01":0.58,"TX-07":2.12,"IA-03":0.54,"MN-02":0.35,"WA-08":0.42,"NV-03":0.95,"VA-02":0.35,"MI-08":1.08,"GA-05":0.43,"TX-16":0.19,"CA-51":0.28,"WA-09":0.53,"VA-08":2.41,"MA-03":1.14,"PA-02":1.47,"IN-07":0.42,"PA-04":0.76,"MI-14":3.38,"NJ-01":0.63,"DE-AL":0.82,"CA-20":0.69,"NY-25":0.72,"FL-09":0.78,"NV-04":0.41,"CA-05":0.54,"TN-05":1.58,"CA-46":1.05,"GA-02":0.13,"GA-13":0.32,"OR-05":0.35,"TX-15":0.04,"CA-16":0.32,"IL-10":0.65,"NJ-11":1.31,"TX-28":0.04,"FL-13":0.67,"ME-02":0.33,"HI-01":0.12,"VA-07":0.74,"AZ-01":0.17,"NJ-05":1.39,"FL-07":0.86,"IL-07":0.72,"NJ-10":1.44,"IL-01":1.2,"NY-20":0.7,"MN-04":0.5,"NM-01":0.6,"TX-09":1.48,"PA-18":0.81,"CA-09":1.2,"CA-14":1.44,"IL-02":0.05,"MD-07":0.38,"MA-04":1.16,"MO-05":0.38,"CA-18":0.79,"NV-01":0.76,"CT-05":0.82,"VA-03":0.56,"MD-03":0.73,"MS-02":0.19,"FL-20":0.45,"CA-15":0.6,"NC-04":1.38,"CA-03":0.41,"CA-06":0.76,"OH-03":1.31,"NJ-09":2.32,"NY-26":1.64,"LA-02":0.44,"CA-40":0.41,"NC-01":0.17,"FL-22":1.1,"MA-08":1.48,"SC-06":0.66,"CT-01":0.41,"NJ-08":1.75,"CT-02":0.35,"MA-01":0.6,"OH-09":1.09,"FL-14":1.0,"CA-12":0.84,"MD-02":0.33,"MD-05":0.61,"OH-13":0.93,"RI-02":0.85,"IL-14":0.19,"IN-01":0.62,"PA-17":0.68},"118":{"MI-12":10.93,"MO-01":0.25,"MN-05":0.5,"PA-12":0.98,"NY-14":1.56,"MA-07":1.27,"NY-16":1.12,"IL-03":0.9,"IL-04":0.68,"TX-35":0.18,"WA-07":0.71,"CA-12":1.03,"NY-07":1.68,"FL-10":0.74,"NJ-12":1.44,"WI-02":0.17,"MA-02":1.63,"AZ-07":0.5,"CA-10":1.12,"IL-09":1.39,"CA-37":0.56,"GA-04":0.74,"CA-43":0.4,"ME-01":0.46,"CA-39":0.83,"VT-AL":0.55,"IL-07":1.21,"CA-28":0.82,"NY-09":1.13,"CA-42":0.75,"CA-02":0.77,"OR-03":0.92,"HI-02":0.12,"CA-34":0.39,"NY-12":1.75,"CA-44":0.49,"CA-47":2.03,"TX-37":1.02,"IL-01":0.82,"MD-08":1.42,"WI-04":0.45,"CA-38":0.32,"CA-17":0.69,"NM-01":0.82,"NY-13":0.52,"CA-31":1.18,"NC-12":0.67,"OR-01":0.77,"FL-24":1.02,"TX-30":0.39,"NY-06":1.51,"NY-20":0.86,"CA-36":1.62,"MD-07":0.48,"MI-06":2.46,"CO-01":0.67,"NY-10":1.72,"FL-20":0.35,"CA-18":0.28,"NY-15":1.08,"CA-08":0.51,"TN-09":0.35,"TX-29":0.45,"CO-02":0.66,"PA-03":0.54,"CA-32":1.52,"NJ-03":0.89,"NM-03":0.23,"NJ-06":0.77,"CT-03":0.83,"FL-22":1.19,"PA-17":0.73,"CA-49":0.81,"PA-08":0.46,"AZ-03":0.4,"TX-20":0.6,"VA-11":2.98,"CA-30":1.48,"IL-05":1.44,"MA-09":0.8,"MD-04":0.49,"NY-05":0.37,"IL-06":3.33,"CA-24":0.52,"IL-11":0.75,"WA-01":0.82,"NC-02":1.35,"CO-06":0.96,"WA-02":0.32,"MA-06":0.8,"CA-33":1.12,"IL-08":1.3,"CA-26":0.55,"VA-10":1.72,"GA-07":1.22,"CA-25":0.08,"AL-07":0.17,"WA-10":0.76,"CT-04":0.88,"MI-11":3.79,"WA-06":0.17,"NH-02":0.67,"CA-35":0.54,"NY-25":0.33,"OH-13":0.71,"FL-25":0.89,"CA-06":0.94,"CT-02":0.45,"TX-07":1.91,"CO-07":0.32,"MD-06":0.66,"CA-50":1.53,"MN-03":0.46,"TX-33":1.11,"NC-14":0.41,"PA-06":0.51,"PA-07":1.16,"NY-18":0.85,"KS-03":0.39,"IN-01":0.57,"MI-03":0.58,"IL-13":0.45,"NC-06":0.46,"MI-07":0.99,"CA-09":0.26,"AZ-04":0.48,"TX-32":0.87,"NM-02":0.24,"WA-08":0.63,"IL-17":0.22,"OH-01":0.79,"FL-23":1.17,"NH-01":0.56,"MN-02":0.59,"NV-03":0.56,"CO-08":0.25,"NC-01":0.23,"GA-05":0.46,"IN-07":0.49,"NC-04":0.53,"TX-16":0.33,"CA-52":0.28,"CA-51":2.83,"VA-08":1.94,"MA-03":1.13,"KY-03":1.04,"MI-13":3.32,"WA-09":0.99,"PA-04":0.77,"OR-04":0.32,"PA-05":0.6,"OH-11":1.12,"PA-02":0.86,"OR-06":0.42,"VA-04":0.65,"LA-02":0.65,"DE-AL":0.64,"CA-19":0.89,"NJ-01":0.47,"FL-09":0.8,"NV-04":0.28,"CA-04":0.35,"GA-02":0.3,"NC-13":0.91,"NJ-05":0.99,"CA-21":0.33,"TX-34":0.03,"AK-AL":0.3,"TX-28":0.11,"ME-02":0.2,"WA-03":0.11,"CA-46":0.71,"IL-10":0.3,"GA-13":0.12,"NJ-11":1.89,"HI-01":0.11,"VA-07":0.75,"MN-04":0.61,"CA-29":0.83,"TX-09":0.55,"CA-15":1.35,"VA-03":0.9,"MO-05":0.34,"MS-02":0.23,"MD-03":0.87,"IL-02":0.16,"IL-14":0.39,"CT-05":0.8,"CA-07":0.63,"OH-03":1.34,"CA-16":0.67,"MA-08":1.57,"RI-01":0.73,"NY-26":1.32,"CA-14":0.79,"CT-01":0.39,"SC-06":0.38,"CA-11":0.96,"MA-05":1.48,"MI-08":0.65,"MA-01":0.82,"NJ-08":2.77,"NV-01":0.29,"NY-08":1.73,"MD-02":0.55,"RI-02":0.36,"FL-14":0.76,"MA-04":1.11,"MD-05":0.52,"OH-09":1.16,"NY-03":0.59},"119":{"MI-12":11.33,"PA-12":0.62,"IL-03":0.97,"MN-05":0.44,"NY-14":0.88,"MA-07":1.3,"CA-12":1.1,"IL-04":0.37,"AZ-07":0.41,"OR-03":0.46,"TX-35":0.6,"AZ-03":0.35,"WA-07":0.42,"NJ-12":1.29,"FL-10":0.75,"MA-02":1.4,"CA-17":0.64,"TX-18":0.22,"NJ-10":1.1,"CA-42":0.69,"IL-09":1.12,"GA-04":0.7,"CA-10":1.06,"CA-30":0.94,"HI-02":0.24,"CA-39":0.66,"IL-01":0.78,"CA-28":0.92,"WI-02":0.27,"CA-43":0.55,"IL-07":0.62,"NY-07":0.66,"VT-AL":0.38,"CA-29":0.64,"NM-01":0.4,"ME-01":0.39,"CA-37":0.47,"NY-13":0.43,"NY-09":1.16,"CA-44":0.37,"CA-47":2.32,"CA-02":0.59,"CA-34":0.25,"OR-01":0.52,"CA-38":0.48,"NM-03":0.43,"TX-37":0.72,"NY-12":1.04,"NY-06":0.89,"NJ-06":0.73,"MD-08":1.11,"PA-17":0.59,"NC-12":0.69,"NY-20":0.89,"TX-30":0.28,"PA-03":0.77,"FL-24":0.67,"CO-01":0.49,"WI-04":0.45,"CA-36":1.49,"CA-08":0.82,"MD-07":0.55,"MI-06":1.59,"CO-02":0.86,"CT-03":0.65,"MO-01":0.48,"MD-03":0.33,"CA-15":1.26,"MD-04":0.3,"CT-05":0.77,"NY-16":0.65,"VA-11":2.64,"MN-03":0.46,"TX-32":0.67,"MD-06":0.46,"MD-02":0.84,"NY-26":1.26,"CA-16":0.68,"CA-31":0.49,"VA-10":1.33,"AL-02":0.11,"NJ-03":0.81,"IL-05":1.62,"CO-06":0.54,"NY-22":1.46,"IL-06":4.01,"IL-08":1.0,"IL-11":0.63,"NC-02":1.26,"CA-45":0.85,"MA-09":0.41,"NY-05":0.45,"WA-01":0.63,"CA-24":0.44,"WA-10":0.16,"NY-25":0.86,"CO-07":0.26,"WA-02":0.3,"OH-13":0.87,"TX-07":1.54,"MA-06":1.16,"CA-26":0.56,"GA-06":0.27,"CA-35":0.76,"MI-11":3.4,"CA-25":0.52,"NY-18":0.61,"CA-27":1.13,"VA-07":0.8,"AL-07":0.7,"CT-02":0.49,"FL-25":0.68,"CT-04":0.64,"CA-06":1.07,"CA-33":1.01,"IL-13":0.33,"NY-19":0.47,"PA-06":0.41,"AZ-04":0.87,"IN-01":0.4,"NM-02":0.17,"TX-33":0.41,"MI-03":0.71,"CA-09":0.64,"KS-03":0.53,"CA-50":1.31,"IL-17":0.42,"MN-02":0.4,"FL-23":0.82,"OH-01":0.81,"WA-08":0.32,"NH-01":0.76,"WA-06":0.27,"NC-04":0.58,"KY-03":0.63,"CA-51":2.79,"TX-16":0.25,"GA-05":0.34,"IN-07":0.68,"NY-10":1.27,"PA-04":0.58,"VA-08":2.09,"MI-13":4.01,"OR-06":0.29,"OR-04":0.42,"TX-20":0.27,"NJ-09":1.96,"DE-AL":0.28,"CA-52":0.25,"PA-05":0.61,"OH-11":0.95,"VA-04":0.5,"MA-03":1.01,"LA-02":0.26,"WA-09":0.42,"PA-02":0.9,"CA-32":1.8,"NJ-01":0.4,"CA-49":0.95,"NV-04":0.21,"FL-09":1.35,"CA-19":0.89,"OR-05":0.21,"CA-04":0.36,"NH-02":0.63,"CA-46":0.77,"GA-02":0.16,"NY-04":0.67,"NY-03":0.69,"NJ-05":0.83,"NV-03":0.37,"CA-21":0.63,"CA-13":0.19,"TX-34":0.1,"ME-02":0.19,"WA-03":0.4,"NC-01":0.32,"TX-28":0.03,"MI-08":0.85,"IL-10":0.63,"HI-01":0.1,"NJ-11":1.4,"TX-09":0.72,"IL-02":0.13,"MN-04":0.42,"CA-18":0.25,"LA-06":0.24,"TX-29":0.02,"MS-02":0.44,"VA-03":0.31,"NJ-08":1.58,"IL-14":0.49,"NY-15":1.01,"RI-01":0.6,"RI-02":0.55,"MO-05":0.59,"TN-09":0.88,"CA-07":0.54,"CT-01":0.76,"OH-03":1.02,"CA-11":0.83,"NV-01":0.58,"MA-05":1.81,"FL-22":0.75,"SC-06":0.17,"NY-08":0.92,"MA-08":1.43,"MA-01":0.74,"MA-04":0.94,"FL-14":0.74,"MD-05":0.47,"OH-09":0.7}};
 let G,P,PI,MED,basis=DEFAULTS.basis;
 let cong=DEFAULTS.basis==='career'||DEFAULTS.basis==='c119'?'c119':DEFAULTS.basis==='c117'?'c117':'c118',prior=DEFAULTS.basis!=='c119'&&DEFAULTS.basis!=='c118';
 const bOf=()=>cong==='c117'?'c117':cong==='c118'?(prior?'c118p':'c118'):(prior?'career':'c119');
 const BAS={c119:{btn:'119th Congress only',pre:'119th Congress ',tot:214,nv:199,ns:6,pv:13,ps:6},c118:{btn:'118th Congress only',pre:'118th Congress ',tot:213,nv:235,ns:7,pv:34,ps:7},c117:{btn:'117th and prior',pre:'117th and prior ',tot:220,nv:81,ns:6},c118p:{btn:'118th and prior',pre:'118th and prior ',tot:213,nv:374,ns:7,pv:40,ps:7},career:{btn:'119th and prior',pre:'119th and prior ',tot:214,nv:573,ns:6,pv:55,ps:6}};
-const AV118=new Set(['n','b','c','e','i','a','r','q','w','l','k','s','o','t']);
+const AV118=new Set(['ar','sw','n','b','c','e','i','a','r','q','w','l','k','s','o','t']);
 const AV117=new Set([...AV118,'p']);
 const AVS={c118:AV118,c118p:AV118,c117:AV117};
 const YR={c118:2024,c118p:2024,c117:2022};
 const NA={c118:'No 118th Congress data yet',c118p:'No 118th Congress data yet',c117:'Not available for the 117th Congress'};
-const X117={b:'Biden ’20 share on 2020 district lines (%)',c:'Clinton ’16 share on 2020 district lines (%)',e:'Adults 25+ with bachelor’s degree+, 2021 (%)',i:'Median household income, 2021 ($ thousands)',a:'Median age of residents, 2021 (years)',r:'Renter-occupied share of homes, 2021 (%)',n:'Homes that are not single-family detached, 2021 (%)',q:'Bachelor’s+ % per $10k of median income, 2021',w:'White, non-Hispanic share of residents, 2021 (%)',l:'Hispanic or Latino share of residents, 2021 (%)',k:'Black, non-Hispanic share of residents, 2021 (%)',s:'Asian, non-Hispanic share of residents, 2021 (%)',o:'Native American and Pacific Islander share, 2021 (%)',t:'Years in the House (2022 minus first year)',p:'Democratic House share minus Biden ’20 share on 2020 district lines (points)'};
+const X117={b:'Biden ’20 share on 2020 district lines (%)',c:'Clinton ’16 share on 2020 district lines (%)',e:'Adults 25+ with bachelor’s degree+, 2021 (%)',i:'Median household income, 2021 ($ thousands)',a:'Median age of residents, 2021 (years)',r:'Renter-occupied share of homes, 2021 (%)',n:'Homes that are not single-family detached, 2021 (%)',q:'Bachelor’s+ % per $10k of median income, 2021',w:'White, non-Hispanic share of residents, 2021 (%)',l:'Hispanic or Latino share of residents, 2021 (%)',k:'Black, non-Hispanic share of residents, 2021 (%)',s:'Asian, non-Hispanic share of residents, 2021 (%)',o:'Native American and Pacific Islander share, 2021 (%)',ar:'Arab ancestry share of residents, 2021 (%)',t:'Years in the House (2022 minus first year)',p:'Democratic House share minus Biden ’20 share on 2020 district lines (points)'};
 const AXO={c117:{p:{btn:'House vs. Biden',name:'House outperformance of Biden',hov:'House vs. Biden',refT:'Even with Biden'}}};
-const ax=k=>(AXO[basis]&&AXO[basis][k])?{...AX[k],...AXO[basis][k]}:AX[k];
-const X118={b:'Biden ’20 share on 2022 district lines (%)',c:'Clinton ’16 share on 2022 district lines (%)',e:'Adults 25+ with bachelor’s degree+, 2023 (%)',i:'Median household income, 2023 ($ thousands)',a:'Median age of residents, 2023 (years)',r:'Renter-occupied share of homes, 2023 (%)',n:'Homes that are not single-family detached, 2023 (%)',q:'Bachelor’s+ % per $10k of median income, 2023',w:'White, non-Hispanic share of residents, 2023 (%)',l:'Hispanic or Latino share of residents, 2023 (%)',k:'Black, non-Hispanic share of residents, 2023 (%)',s:'Asian, non-Hispanic share of residents, 2023 (%)',o:'Native American and Pacific Islander share, 2023 (%)',t:'Years in the House (2024 minus first year)'};
+let sw=0;const SWN=[['Clinton ’16','Biden ’20'],['Biden ’20','Harris ’24'],['Clinton ’16','Harris ’24']],SWL={c117:'2020',c118:'2022',c118p:'2022',c119:'2024',career:'2024'};
+const ax=k=>{if(k==='sw'){const v=P.map(o=>o.r[32+sw]).filter(q=>q!=null),pr=SWN[sw];return {...AX.sw,i:32+sw,x:'Change in Democratic presidential vote share, '+pr[0]+' to '+pr[1]+', on '+SWL[basis]+' district lines (points)',hov:'Swing '+pr[0].slice(-3)+'–'+pr[1].slice(-3),name:'presidential swing',rng:v.length?[Math.floor(Math.min(...v))-1,Math.ceil(Math.max(...v))+1]:[-14,12]};}return (AXO[basis]&&AXO[basis][k])?{...AX[k],...AXO[basis][k]}:AX[k];};
+const X118={b:'Biden ’20 share on 2022 district lines (%)',c:'Clinton ’16 share on 2022 district lines (%)',e:'Adults 25+ with bachelor’s degree+, 2023 (%)',i:'Median household income, 2023 ($ thousands)',a:'Median age of residents, 2023 (years)',r:'Renter-occupied share of homes, 2023 (%)',n:'Homes that are not single-family detached, 2023 (%)',q:'Bachelor’s+ % per $10k of median income, 2023',w:'White, non-Hispanic share of residents, 2023 (%)',l:'Hispanic or Latino share of residents, 2023 (%)',k:'Black, non-Hispanic share of residents, 2023 (%)',s:'Asian, non-Hispanic share of residents, 2023 (%)',o:'Native American and Pacific Islander share, 2023 (%)',ar:'Arab ancestry share of residents, 2023 (%)',t:'Years in the House (2024 minus first year)'};
 const N8=new Set(G118.flatMap(g=>g.p.map(r=>r[0]))),N9=new Set(G0.flatMap(g=>g.p.map(r=>r[0]))),N7=new Set(G117.flatMap(g=>g.p.map(r=>r[0])));
 let both=DEFAULTS.both,both2=false,both3=false,prevX=null;
 const HID={c118:['p','h','m'],c118p:['p','h','m'],c117:['h','m']};
 const avail=k=>!AVS[basis]||AVS[basis].has(k);
 const cache={};
+let RN=0;
 function setData(){
  if(basis==='c118')G=G118;
  else if(basis==='c118p')G=G118P;
  else if(basis==='c117')G=G117;
  else if(basis==='c119')G=G0.map(g=>({...g,p:g.p.map(r=>{const o=O119[r[1]];if(!o)return null;const q=r.slice();q[2]=o[0];q[10]=o[1];q[18]=o[2];const pp=O119P[r[1]];q[27]=pp?pp[0]:null;q[28]=pp?pp[1]:null;return q;}).filter(Boolean)}));
  else G=G0;
+ G.forEach(g=>g.p.forEach(r=>{const h=r[3],b=r[4],c=r[5];r[32]=b!=null&&c!=null?b-c:null;r[33]=h!=null&&b!=null?h-b:null;r[34]=h!=null&&c!=null?h-c:null;r[35]=((ARAB[basis==='c117'?'117':(basis==='c118'||basis==='c118p')?'118':'119']||{})[r[1]])??null;}));
+ {const R=[];G.forEach(g=>g.p.forEach(r=>{if(r[2]!=null)R.push(r);}));const n=R.length,mu=R.reduce((t,r)=>t+r[2],0)/n,sd=Math.sqrt(R.reduce((t,r)=>t+(r[2]-mu)*(r[2]-mu),0)/(n-1));R.forEach(r=>{let lo=0,eq=0;R.forEach(q=>{if(q[2]<r[2])lo++;else if(q[2]===r[2])eq++;});r[30]=(lo+(eq-1)/2)/(n-1)*100;r[31]=(r[2]-mu)/sd;});RN=n;}
  {const keep=both3?(n=>N7.has(n)&&N8.has(n)&&N9.has(n)):both2?(n=>N7.has(n)&&N8.has(n)):both?(n=>N8.has(n)&&N9.has(n)):null;if(keep)G=G.map(g=>({...g,p:g.p.filter(r=>keep(r[0]))}));}
  P=[];G.forEach(g=>g.p.forEach(r=>P.push({r,g})));PI=new Map();P.forEach((o,t)=>PI.set(o.r,t));
  const v=P.map(o=>o.r[10]).sort((p,q)=>p-q),k=v.length;MED=Math.round(k%2?v[(k-1)/2]:(v[k/2-1]+v[k/2])/2);
@@ -129,7 +138,7 @@ function setData(){
 setData();
 function solve(A,b){const n=b.length;for(let i=0;i<n;i++){let p=i;for(let r=i+1;r<n;r++)if(Math.abs(A[r][i])>Math.abs(A[p][i]))p=r;[A[i],A[p]]=[A[p],A[i]];[b[i],b[p]]=[b[p],b[i]];for(let r=i+1;r<n;r++){const f=A[r][i]/A[i][i];for(let c=i;c<n;c++)A[r][c]-=f*A[i][c];b[r]-=f*b[i];}}const x=Array(n).fill(0);for(let i=n-1;i>=0;i--){let s=b[i];for(let c=i+1;c<n;c++)s-=A[i][c]*x[c];x[i]=s/A[i][i];}return x;}
 function fitFor(k){
- const ck=basis+k+ym;if(cache[ck])return cache[ck];const a=ax(k),V=P.filter(o=>o.r[a.i]!=null&&o.r[YA[ym].i]!=null),n=V.length,xs=V.map(o=>o.r[a.i]),ys=V.map(o=>o.r[YA[ym].i]);
+ const ck=basis+k+ym+(k==='sw'?sw:'');if(cache[ck])return cache[ck];const a=ax(k),V=P.filter(o=>o.r[a.i]!=null&&o.r[YA[ym].i]!=null),n=V.length,xs=V.map(o=>o.r[a.i]),ys=V.map(o=>o.r[YA[ym].i]);
  const mx=xs.reduce((s,v)=>s+v,0)/n,m=a.deg+1,A=Array.from({length:m},()=>Array(m).fill(0)),b=Array(m).fill(0);
  xs.forEach((x,t)=>{const u=x-mx;for(let r=0;r<m;r++){b[r]+=Math.pow(u,r)*ys[t];for(let c=0;c<m;c++)A[r][c]+=Math.pow(u,r+c);}});
  const c=solve(A,b),f=x=>{const u=x-mx;let s=0;for(let j=0;j<m;j++)s+=c[j]*Math.pow(u,j);return s;};
@@ -137,7 +146,7 @@ function fitFor(k){
  const sd=Math.sqrt(sse/(n-m));const full=Array(P.length).fill(NaN);V.forEach((o,j)=>{full[PI.get(o.r)]=res[j];});return cache[ck]={f,res:full,r2:1-sse/sst,sd,slope:c[1],c,mx,n,sig:full.map(v=>v/sd)};}
 const sgn=v=>(v>=0?'+':'−')+Math.abs(v).toFixed(1);
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-const YA={l:{i:2,btn:'Total Left Score',name:'Left Score'},v:{i:18,btn:'Total Voting Score',name:'Voting Score'},p:{i:27,btn:'Total Palestine Score',name:'Palestine Score'}};let ym='l',pY=false;const yq=Y=>BAS[basis].pre+Y.name;
+const YA={l:{i:2,btn:'Total Left Score',name:'Left Score'},v:{i:18,btn:'Total Voting Score',name:'Voting Score'},p:{i:27,btn:'Total Palestine Score',name:'Palestine Score'},lr:{i:30,btn:'Left Score percentile rank',name:'Left Score percentile',rk:1,hf:'.0f',hs:'',ts:'',pt:'percentile points',rg:[-2,102]},lz:{i:31,btn:'Left Score z-score',name:'Left Score z-score',rk:1,z:1,hf:'+.2f',hs:'',ts:'',pt:'SDs'}};let ym='l',pY=false;const yq=Y=>BAS[basis].pre+Y.name;
 const hi=new Set(),hr=new Set(),hg=new Set(),he=new Set();let ref=DEFAULTS.ref,fit=DEFAULTS.fit,out=DEFAULTS.out,xm=DEFAULTS.axis;
 function draw(){
  const a=ax(xm),F=fitFor(xm),fg=css('--fg'),mu=css('--mute'),gr=css('--grid'),bg=css('--bg'),cd=css('--card');
@@ -146,19 +155,19 @@ function draw(){
  const Y=YA[ym],yi=Y.i;document.getElementById('ayn').textContent=Y.btn;
  document.getElementById('ttl').textContent='House Democrats: '+yq(Y)+' vs. '+a.name;
  const pts=g=>g.p.filter(r=>r[a.i]!=null&&r[yi]!=null),PP=P.filter(o=>o.r[a.i]!=null&&o.r[yi]!=null),ii=ym==='p'?28:10,MD=(()=>{const v=PP.map(o=>o.r[ii]).sort((p,q)=>p-q),k=v.length;return k?Math.round(k%2?v[(k-1)/2]:(v[k/2-1]+v[k/2])/2):0;})(),nv=ym==='p'?BAS[basis].pv:BAS[basis].nv,ns=ym==='p'?BAS[basis].ps:BAS[basis].ns;
- document.getElementById('sub').textContent=PP.length+' members plotted, '+(BAS[basis].tot-PP.length)+' excluded. Counting '+nv+' votes and '+ns+' sponsored bills. Average '+Y.name+': '+(PP.reduce((t,o)=>t+o.r[yi],0)/PP.length).toFixed(1)+'%.';
+ document.getElementById('sub').textContent=PP.length+' members plotted, '+(BAS[basis].tot-PP.length)+' excluded. Counting '+nv+' votes and '+ns+' sponsored bills.'+(Y.rk?' Ranked among all '+RN+' Democrats ('+(Y.z?'average = 0':'median = 50')+').':' Average '+Y.name+': '+(PP.reduce((t,o)=>t+o.r[yi],0)/PP.length).toFixed(1)+'%.');
  const tr=G.map(g=>({type:'scatter',mode:'markers',name:g.k+' ('+pts(g).length+')',
   x:pts(g).map(r=>r[a.i]),y:pts(g).map(r=>r[yi]),
   customdata:pts(g).map(r=>{const res=F.res[PI.get(r)];return [r[0],r[1],r[21],a.f(r[a.i]),sgn(res)+' pts '+(res>=0?'above':'below')+' the fit','Votes and sponsorships scored: '+r[ii]+' (median member: '+MD+')','First took office: '+((YR[basis]||2026)-r[25])+(r[26]?'<br><i>Demographics use the old (pre-2019) NC district lines</i>':'')];}),
   marker:{size:10,color:g.c,opacity:pts(g).map(r=>((!hi.size||r[20].some(x=>hi.has(x)))&&(!hr.size||r[16].some(x=>hr.has(x)))&&(!hg.size||hg.has(r[17]))&&(!he.size||r[19].some(x=>he.has(x))))?0.92:0.1),line:{width:1,color:bg}},
-  hovertemplate:'<b>%{customdata[0]}</b> (%{customdata[1]})<br>'+Y.name+': %{y:.1f}%<br>'+a.hov+': %{customdata[3]}<br>%{customdata[5]}<br>%{customdata[6]}<br><b>%{customdata[2]}</b><extra></extra>'}));
+  hovertemplate:'<b>%{customdata[0]}</b> (%{customdata[1]})<br>'+Y.name+': %{y:'+(Y.hf||'.1f')+'}'+(Y.hs===undefined?'%':Y.hs)+'<br>'+a.hov+': %{customdata[3]}<br>%{customdata[5]}<br>%{customdata[6]}<br><b>%{customdata[2]}</b><extra></extra>'}));
 
  const outl=P.map((o,t)=>({o,t})).filter(z=>Math.abs(F.sig[z.t])>2);
  if(out&&outl.length)tr.push({type:'scatter',mode:'markers',name:'Beyond 2 SD of the fit ('+outl.length+')',x:outl.map(z=>z.o.r[a.i]),y:outl.map(z=>z.o.r[yi]),hoverinfo:'skip',marker:{size:18,color:'rgba(0,0,0,0)',line:{width:1.6,color:fg}}});
  const sh=[],an=[];
  if(fit){const vx=P.map(o=>o.r[a.i]).filter(v=>v!=null),xs=[],ys=[],lo=a.fx?Math.min(...vx):a.rng[0]+(a.i<6?3:2),hh=a.fx?Math.max(...vx):a.rng[1]-(a.i<6?2:3),st=(hh-lo)/120;for(let j=0;j<=120;j++){const v=lo+j*st;xs.push(v);ys.push(F.f(v));}
   tr.push({type:'scatter',mode:'lines',x:xs,y:ys,name:a.deg==2?'Quadratic fit':'Linear fit',hoverinfo:'skip',line:{color:mu,width:2,dash:'dash'}});}
- if(ref){(ym==='p'?[]:[[75,'75% soft-left cutoff'],[90,'90% hard-left cutoff']]).forEach(([v,t])=>{
+ if(ref){(ym==='p'||Y.rk?[]:[[75,'75% soft-left cutoff'],[90,'90% hard-left cutoff']]).forEach(([v,t])=>{
    sh.push({type:'line',xref:'paper',x0:0,x1:1,y0:v,y1:v,line:{color:mu,width:1,dash:'dot'}});
    an.push({xref:'paper',x:1,y:v,text:t,showarrow:false,xanchor:'right',yanchor:'bottom',font:{size:11,color:mu}});});
   if(a.ref){sh.push({type:'line',yref:'paper',x0:a.ref,x1:a.ref,y0:0,y1:1,line:{color:mu,width:1,dash:'dot'}});
@@ -166,21 +175,23 @@ function draw(){
  Plotly.react('chart',tr,{paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'rgba(0,0,0,0)',font:{color:fg,size:12},
   margin:{l:56,r:12,t:8,b:56},hovermode:'closest',hoverlabel:{bgcolor:cd,font:{color:fg}},
   xaxis:{title:{text:((basis==='c118'||basis==='c118p')&&X118[xm])||(basis==='c117'&&X117[xm])||a.x},range:a.rng,tickprefix:a.pre,ticksuffix:a.suf,gridcolor:gr,zeroline:false},
-  yaxis:{title:{text:yq(Y)},range:[0,102],ticksuffix:'%',gridcolor:gr,zeroline:false},
+  yaxis:{title:{text:yq(Y)},range:Y.z?(()=>{const v=P.map(o=>o.r[yi]).filter(q=>q!=null);return [Math.floor(Math.min(...v)*2-0.5)/2,Math.ceil(Math.max(...v)*2+0.5)/2];})():(Y.rg||[0,102]),ticksuffix:Y.ts===undefined?'%':Y.ts,gridcolor:gr,zeroline:!!Y.z},
   legend:{orientation:'h',y:-0.2,font:{size:12}},shapes:sh,annotations:an},
   {responsive:true,displaylogo:false,modeBarButtonsToRemove:['lasso2d','select2d']});
  stats(a,F,outl);
 }
 function stats(a,F,outl){
- const el=document.getElementById('stats'),pct=Math.round(F.r2*100);
- let h='<p><b>'+(a.deg==2?'Curved (quadratic)':'Straight-line')+' fit on '+a.name+'.</b> It accounts for '+pct+'% of the variation in '+YA[ym].name+' across '+F.n+' members (R² = '+F.r2.toFixed(2)+'); a typical member sits about '+F.sd.toFixed(1)+' points from the fit (residual SD).</p>';
- if(a.deg==1)h+='<p><span class="k">Slope:</span> each '+a.unit+' goes with '+sgn(F.slope*a.amt)+' points of '+YA[ym].name+'.</p>';
+ const el=document.getElementById('stats'),pct=Math.round(F.r2*100),Y_=YA[ym];
+ let h='<p><b>'+(a.deg==2?'Curved (quadratic)':'Straight-line')+' fit on '+a.name+'.</b> It accounts for '+pct+'% of the variation in '+YA[ym].name+' across '+F.n+' members (R² = '+F.r2.toFixed(2)+'); a typical member sits about '+F.sd.toFixed(Y_.z?2:1)+' '+(Y_.pt||'points')+' from the fit (residual SD).</p>';
+ if(a.deg==1)h+='<p><span class="k">Slope:</span> each '+a.unit+' goes with '+sgn(F.slope*a.amt)+' '+(Y_.pt||'points')+' of '+YA[ym].name+'.</p>';
  el.innerHTML=h;
 }
 const btns={};
 function mk(k){const b=document.createElement('button');b.textContent=AX[k].btn;b.setAttribute('aria-pressed',k==xm);
  b.onclick=()=>{xm=k;for(const j in btns)btns[j].setAttribute('aria-pressed',j==xm);draw();};btns[k]=b;document.getElementById(AX[k].grp).appendChild(b);}
 Object.keys(AX).forEach(mk);
+const swp=document.createElement('select');swp.id='swp';swp.setAttribute('aria-label','Which election swing');btns.sw.after(swp);
+swp.onchange=()=>{sw=+swp.value;xm='sw';for(const j in btns)btns[j].setAttribute('aria-pressed',j==xm);draw();};
 const chips=document.getElementById('chips');
 const gy=document.getElementById('gy');Object.keys(YA).forEach(k=>{const b=document.createElement('button');b.textContent=YA[k].btn;b.setAttribute('aria-pressed',k==ym);b.onclick=()=>{ym=k;[...gy.children].forEach((c,j)=>c.setAttribute('aria-pressed',Object.keys(YA)[j]==ym));draw();};gy.appendChild(b);});
 function chipRow(id,list,set){const el=document.getElementById(id);list.forEach(c=>{const b=document.createElement('button');b.textContent=c;b.setAttribute('aria-pressed','false');
@@ -190,6 +201,7 @@ chipRow('chips',CH,hi);chipRow('chipsR',['White','Black','Latino','Asian','MENA'
 const gcg=document.getElementById('gcg');
 function applyBasis(){
  setData();
+ {const n=(basis==='c119'||basis==='career')?3:1;if(sw>=n)sw=0;swp.innerHTML='';SWN.slice(0,n).forEach((pr,j)=>{const o=document.createElement('option');o.value=j;o.textContent=pr[0]+' → '+pr[1];swp.appendChild(o);});swp.value=sw;swp.disabled=n===1;}
  if(basis==='c117'&&ym==='p'){pY=true;ym='l';}else if(basis!=='c117'&&pY){ym='p';pY=false;}
  [...gy.children].forEach((c,j)=>{const k=Object.keys(YA)[j];c.hidden=k==='p'&&basis==='c117';c.setAttribute('aria-pressed',k==ym);});
  if(!avail(xm))xm='b';
@@ -204,6 +216,26 @@ document.getElementById('prc').onchange=e=>{prior=e.target.checked;basis=bOf();a
 function syncF(){document.getElementById('fln').textContent=both3?'117th–119th Congresses':both2?'117th–118th Congresses':both?'118th–119th Congresses':'none';document.getElementById('bt2').setAttribute('aria-pressed',both2);document.getElementById('bt').setAttribute('aria-pressed',both);document.getElementById('bt3').setAttribute('aria-pressed',both3);}
 [['ref',()=>ref=!ref,()=>ref],['fit',()=>fit=!fit,()=>fit],['out',()=>out=!out,()=>out],['bt2',()=>{both2=!both2;if(both2){both=false;both3=false;}setData();syncF();},()=>both2],['bt',()=>{both=!both;if(both){both2=false;both3=false;}setData();syncF();},()=>both],['bt3',()=>{both3=!both3;if(both3){both=false;both2=false;}setData();syncF();},()=>both3]].forEach(([id,t,g])=>{const b=document.getElementById(id);b.setAttribute('aria-pressed',g());b.onclick=()=>{t();b.setAttribute('aria-pressed',g());draw();};});
 {const tb=document.getElementById('thm'),M=['Auto','Light','Dark'];let ti=0;tb.onclick=()=>{ti=(ti+1)%3;const r=document.documentElement;if(ti===0)r.removeAttribute('data-theme');else r.setAttribute('data-theme',M[ti].toLowerCase());tb.textContent='Theme: '+M[ti];};}
+
+document.getElementById('exp').onclick=async()=>{
+ const gd=document.getElementById('chart'),f=JSON.parse(JSON.stringify({data:gd.data,layout:gd.layout}));
+ const ink='#1a1a1a',soft='#555',grid='#e6e6e6',Y=YA[ym];
+ const ttl=document.getElementById('ttl').textContent,sub=document.getElementById('sub').textContent.replace(' Counting ','<br>Counting ');
+ f.data.forEach(t=>{if(t.marker&&t.marker.line){t.marker.line.color=t.marker.line.width>1?ink:'#ffffff';}if(t.line&&t.mode==='lines')t.line.color='#666';});
+ const L=f.layout;L.paper_bgcolor='#ffffff';L.plot_bgcolor='#ffffff';L.font={color:ink,size:11,family:'Arial, Helvetica, sans-serif'};
+ L.xaxis.gridcolor=grid;L.yaxis.gridcolor=grid;L.xaxis.title.font={size:11};L.yaxis.title.font={size:11};L.yaxis.zerolinecolor='#999';
+ (L.shapes||[]).forEach(h=>{h.line.color='#888';});(L.annotations||[]).forEach(a=>{a.font={size:9,color:soft};});
+ const src='Data: '+(ym==='p'?'Congressional Democrat Palestine Tracker':'Congressional Democrat Left Tracker')+' (Aaron Fernando); Census ACS 1-year; The Downballot; Dave’s Redistricting; Colin’s Redistricter; ElectionCord.';
+ L.title={text:ttl,x:0.01,xanchor:'left',font:{size:13,color:ink},subtitle:{text:sub,font:{size:9,color:soft}}};
+ L.margin={l:58,r:14,t:96,b:132};L.legend={orientation:'h',x:0,y:-0.15,yanchor:'top',entrywidth:172,entrywidthmode:'pixels',font:{size:10,color:ink}};
+ L.annotations=(L.annotations||[]).concat([{xref:'paper',yref:'paper',x:0,y:-0.475,xanchor:'left',yanchor:'bottom',text:src,showarrow:false,font:{size:8,color:soft}}]);
+  const url=await Plotly.toImage(f,{format:'png',width:650,height:500,scale:3});
+ const dl=window.claude&&claude.use?await claude.use('downloads'):null;
+ if(!dl)return;
+ const bin=atob(url.split(',')[1]),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+ try{await dl.save({filename:(ttl.replace(/[^A-Za-z0-9]+/g,'_').replace(/^_|_$/g,'').slice(0,80)||'figure')+'.png',data:new Blob([u8],{type:'image/png'})});}catch(e){}
+};
+(async()=>{const b=document.getElementById('exp');b.hidden=true;try{if(window.claude&&claude.use&&await claude.use('downloads'))b.hidden=false;}catch(e){}})();
 applyBasis();draw();
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',draw);
 new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
